@@ -1,6 +1,6 @@
 # Signal Engine — Ryan Vo
 
-Current version: `1.8.0`.
+Current version: `1.9.0`.
 
 > Work in progress. This checkpoint may be incomplete or fail tests. See PLAN.md and STATUS.md before use.
 
@@ -32,7 +32,7 @@ Signal Engine implements `cadgen.unfold` — a complete sheet-metal unfolding en
 - **STEP file input**: Upload `.step`/`.stp` files directly
 - **Configurable K-factor**: 0.0–1.0 (default 0.33 for mild steel)
 - **Kerf compensation**: Laser/waterjet offset
-- **Bend table support**: Shop-specific deductions (planned)
+- **Bend table support**: Shop-specific deductions via `bend_table` (`{thickness: {radius: {angle_deg: deduction}}}`); snaps to nearest key within 5%, falls back to K-factor formula with a warning on a miss
 - **DXF export**: CUT + BEND layers for manufacturing
 - **Volume conservation**: Validates material conservation within K-factor accuracy
 - **Explicit refusals**: Non-sheet solids, variable thickness, hems, curls, conical bends, collisions

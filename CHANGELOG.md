@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.9.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.8.0 — work-in-progress checkpoint
+
+### Added
+- Shop bend-table deduction lookup (`UnfoldService._bend_allowance`): a user-supplied
+  `bend_table` (`{thickness: {radius: {angle_deg: deduction}}}`) now drives bend
+  allowance, snapping to the nearest key within 5% and falling back to the
+  K-factor formula with a warning on a miss or negative deduction. Previously the
+  table was accepted but ignored.
+
+### Known Issues
+- 14 backend tests skipped (fixture limits); pytest-asyncio/pytest collection
+  incompatibility requires `-p no:asyncio`. See STATUS.md.
+
 ## 1.8.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
