@@ -455,11 +455,7 @@ class UnfoldService:
 
             # Bend allowance
             angle_rad = bend.angle_sweep
-            if self.request.bend_table:
-                # TODO: bend table lookup
-                ba = angle_rad * (bend.radius + self.request.k_factor * thickness)
-            else:
-                ba = angle_rad * (bend.radius + self.request.k_factor * thickness)
+            ba = self._bend_allowance(bend.radius, angle_rad, thickness)
 
             # Determine bend direction (which side material folds to)
             # Use face normals relative to bend axis
@@ -515,6 +511,73 @@ class UnfoldService:
             profile = _union_faces(unique_faces) if len(unique_faces) > 1 else unique_faces[0]
 
         return profile, bend_lines, bend_records
+
+    def _bend_allowance(self, radius: float, angle_rad: float, thickness: float) -> float:
+        """Compute bend allowance for one bend.
+
+        Uses a shop bend-table deduction when the request supplies one and a
+        matching entry exists; otherwise falls back to BA = θ·(r + K·t).
+        Bend tables are keyed {thickness: {radius: {angle_deg: deduction}}}.
+        Lookups tolerate approximate keys by snapping to the nearest available
+        thickness/radius/angle within 5%.
+        """
+        table = self.request.bend_table
+        kf_formula = angle_rad * (radius + self.request.k_factor * thickness)
+        if not table:
+            return kf_formula
+
+        def _nearest_key(mapping: dict, target: float) -> Optional[float]:
+            if not mapping:
+                return None
+            # Exact (within float tolerance) first
+            for k in mapping:
+                try:
+                    if abs(float(k) - target) < 1e-6:
+                        return k
+                except (TypeError, ValueError):
+                    continue
+            # Nearest within 5%
+            best, best_d = None, float('inf')
+            for k in mapping:
+                try:
+                    d = abs(float(k) - target)
+                except (TypeError, ValueError):
+                    continue
+                if d < best_d:
+                    best, best_d = k, d
+            if best is not None and target > 0 and best_d <= target * 0.05:
+                return best
+            return None
+
+        t_key = _nearest_key(table, thickness)
+        if t_key is None:
+            self.warnings.append(
+                f"No bend-table entry for thickness {thickness:.3f}; using K-factor formula")
+            return kf_formula
+
+        radius_map = table[t_key]
+        r_key = _nearest_key(radius_map, radius)
+        if r_key is None:
+            self.warnings.append(
+                f"No bend-table entry for radius {radius:.3f} at t={float(t_key):.3f}; "
+                f"using K-factor formula")
+            return kf_formula
+
+        angle_map = radius_map[r_key]
+        angle_deg = math.degrees(angle_rad)
+        a_key = _nearest_key(angle_map, angle_deg)
+        if a_key is None:
+            self.warnings.append(
+                f"No bend-table entry for angle {angle_deg:.1f}° at t={float(t_key):.3f}, "
+                f"r={float(r_key):.3f}; using K-factor formula")
+            return kf_formula
+
+        deduction = float(angle_map[a_key])
+        if deduction < 0:
+            self.warnings.append(
+                f"Negative bend deduction {deduction:.3f} in table; using K-factor formula")
+            return kf_formula
+        return deduction
 
     def _find_adjacent_planar_faces(self, cyl_face: Face, planar_faces: list[Face]) -> list[Face]:
         """Find planar faces sharing edges with a cylindrical face."""

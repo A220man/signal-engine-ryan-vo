@@ -123,6 +123,63 @@ class TestBendAllowance:
         pytest.skip("Requires proper sheet metal part construction")
 
 
+class TestBendTable:
+    """Test shop bend-table deduction lookup."""
+
+    def _svc(self, bend_table):
+        return UnfoldService(UnfoldRequest(k_factor=0.33, bend_table=bend_table))
+
+    def test_exact_table_hit(self):
+        """Exact thickness/radius/angle key returns the tabulated deduction."""
+        table = {2.0: {2.0: {90.0: 4.5}}}
+        svc = self._svc(table)
+        ba = svc._bend_allowance(radius=2.0, angle_rad=math.pi / 2, thickness=2.0)
+        assert ba == pytest.approx(4.5)
+
+    def test_nearest_key_snap(self):
+        """Keys within 5% snap to the nearest table entry."""
+        table = {2.0: {2.0: {90.0: 4.5}}}
+        svc = self._svc(table)
+        # angle 91° is within 5% of 90°, radius 2.02 within 5% of 2.0
+        ba = svc._bend_allowance(radius=2.02, angle_rad=math.radians(91.0), thickness=2.0)
+        assert ba == pytest.approx(4.5)
+
+    def test_missing_thickness_falls_back(self):
+        """No matching thickness uses the K-factor formula and warns."""
+        table = {1.5: {2.0: {90.0: 4.5}}}
+        svc = self._svc(table)
+        ba = svc._bend_allowance(radius=2.0, angle_rad=math.pi / 2, thickness=2.0)
+        expected = (math.pi / 2) * (2.0 + 0.33 * 2.0)
+        assert ba == pytest.approx(expected)
+        assert any("thickness" in w for w in svc.warnings)
+
+    def test_missing_angle_falls_back(self):
+        """No matching angle uses the K-factor formula and warns."""
+        table = {2.0: {2.0: {45.0: 2.0}}}
+        svc = self._svc(table)
+        ba = svc._bend_allowance(radius=2.0, angle_rad=math.pi / 2, thickness=2.0)
+        expected = (math.pi / 2) * (2.0 + 0.33 * 2.0)
+        assert ba == pytest.approx(expected)
+        assert any("angle" in w for w in svc.warnings)
+
+    def test_no_table_uses_formula(self):
+        """No bend table uses the K-factor formula with no warning."""
+        svc = self._svc(None)
+        ba = svc._bend_allowance(radius=2.0, angle_rad=math.pi / 2, thickness=2.0)
+        expected = (math.pi / 2) * (2.0 + 0.33 * 2.0)
+        assert ba == pytest.approx(expected)
+        assert svc.warnings == []
+
+    def test_negative_deduction_falls_back(self):
+        """Negative tabulated deduction is rejected in favor of the formula."""
+        table = {2.0: {2.0: {90.0: -1.0}}}
+        svc = self._svc(table)
+        ba = svc._bend_allowance(radius=2.0, angle_rad=math.pi / 2, thickness=2.0)
+        expected = (math.pi / 2) * (2.0 + 0.33 * 2.0)
+        assert ba == pytest.approx(expected)
+        assert any("Negative" in w for w in svc.warnings)
+
+
 class TestFlatPattern:
     """Test flat pattern generation."""
 

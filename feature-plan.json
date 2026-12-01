@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_feature": "sheet-metal-unfold-v1",
+  "current_feature": "bend-table-lookup-v1",
   "features": [
     {
       "id": "sheet-metal-unfold-v1",
@@ -9,13 +9,13 @@
       "acceptance": [
         "Detect constant thickness from parallel planar face pairs with opposite normals",
         "Identify bends from coaxial cylindrical face pairs with radius difference = thickness",
-        "Compute bend allowance: BA = θ·(r + K·t) with configurable K-factor",
+        "Compute bend allowance: BA = \u03b8\u00b7(r + K\u00b7t) with configurable K-factor",
         "Generate flat profile via OCC union + kerf offset",
         "Output bend lines as open lines for DXF BEND layer",
         "Return per-bend records: angle, direction, radius, allowance, flange lengths, nearest cut/hole distance",
-        "Refuse non-sheet solids, variable thickness, hems (r < t or sweep > 180°), conical bends, collisions",
+        "Refuse non-sheet solids, variable thickness, hems (r < t or sweep > 180\u00b0), conical bends, collisions",
         "Backend: 12+ pytest tests covering thickness vote, bend detection, allowance formula, volume conservation, refusals",
-        "Frontend: STEP upload → unfold visualization → DXF download",
+        "Frontend: STEP upload \u2192 unfold visualization \u2192 DXF download",
         "CI: backend pytest, frontend typecheck/build/test, Docker builds"
       ],
       "implementation": [
@@ -29,6 +29,24 @@
       "tests": [
         "backend/tests/test_unfold.py",
         "frontend/src/components/UnfoldWorkspace.test.tsx"
+      ]
+    },
+    {
+      "id": "bend-table-lookup-v1",
+      "title": "Shop bend-table deduction lookup",
+      "status": "done",
+      "acceptance": [
+        "User-supplied bend_table {thickness:{radius:{angle_deg:deduction}}} is used for bend allowance when a matching entry exists",
+        "Lookup snaps to nearest thickness/radius/angle key within 5%",
+        "Falls back to K-factor formula BA = theta*(r + K*t) with a warning when no entry matches",
+        "Negative tabulated deductions are rejected in favor of the formula with a warning",
+        "No bend table behaves exactly as before (K-factor formula, no warnings)"
+      ],
+      "implementation": [
+        "backend/app/services/unfold_service.py"
+      ],
+      "tests": [
+        "backend/tests/test_unfold.py"
       ]
     }
   ]
