@@ -41,6 +41,7 @@ export function UnfoldWorkspace() {
   const [loading, setLoading] = useState(false)
   const [kFactor, setKFactor] = useState(0.33)
   const [kerf, setKerf] = useState(0.0)
+  const [bendTable, setBendTable] = useState(null)
   const [showDetails, setShowDetails] = useState(true)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -87,7 +88,7 @@ export function UnfoldWorkspace() {
     setError(null)
 
     try {
-      const response = await api.unfoldStepFile(file, { k_factor: kFactor, kerf })
+      const response = await api.unfoldStepFile(file, { k_factor: kFactor, kerf, bend_table: bendTable })
       if (response.success && response.unfolded) {
         setResult(response.unfolded)
         setStep('result')
@@ -211,6 +212,24 @@ export function UnfoldWorkspace() {
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       />
                       <p className="text-xs text-gray-500 mt-1">Laser/waterjet kerf compensation</p>
+                    </div>
+                    <div>
+                      <label htmlFor="bend-table" className="block text-sm font-medium text-gray-700 mb-1">Bend Table</label>
+                      <input
+                        id="bend-table"
+                        type="number"
+                        step="any"
+                        value={JSON.stringify(bendTable || {})}
+                        onChange={e => {
+                          try {
+                            setBendTable(JSON.parse(e.target.value))
+                          } catch {
+                            setBendTable(null)
+                          }
+                        }}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">JSON map: {thickness: {radius: {angle_deg: deduction}}}</p>
                     </div>
                   </div>
 
