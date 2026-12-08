@@ -180,6 +180,15 @@ class TestBendTable:
         assert any("Negative" in w for w in svc.warnings)
 
 
+    
+    def test_thickness_matches_radius_misses(self):
+        """Thickness matches but radius misses falls back at radius level."""
+        table = {2.0: {3.0: {90.0: 4.5}}}  # radius 3.0 in table, input radius 2.0
+        svc = self._svc(table)
+        ba = svc._bend_allowance(radius=2.0, angle_rad=math.pi / 2, thickness=2.0)
+        expected = (math.pi / 2) * (2.0 + 0.33 * 2.0)
+        assert ba == pytest.approx(expected)
+        assert any("radius" in w for w in svc.warnings)
 class TestFlatPattern:
     """Test flat pattern generation."""
 
