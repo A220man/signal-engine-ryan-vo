@@ -189,6 +189,27 @@ class TestBendTable:
         expected = (math.pi / 2) * (2.0 + 0.33 * 2.0)
         assert ba == pytest.approx(expected)
         assert any("radius" in w for w in svc.warnings)
+
+    def test_radius_at_5pct_boundary(self):
+        """Radius exactly at 5% boundary snaps; just beyond falls back.
+        
+        5% of thickness=2.0 is 0.1, so radius 2.1 (diff=0.1) should snap,
+        while radius 2.11 (diff=0.11) should fall back.
+        """
+        table = {2.0: {2.0: {90.0: 4.5}}}
+        # Exact 5% boundary: radius=2.1, diff=0.1, 5% of 2.1=0.105 -> snap
+        svc = self._svc(table)
+        ba = svc._bend_allowance(radius=2.1, angle_rad=math.pi / 2, thickness=2.0)
+        assert ba == pytest.approx(4.5), f"Expected 4.5, got {ba}"
+        assert svc.warnings == [], f"Expected no warnings, got {svc.warnings}"
+        
+        # Just beyond 5%: radius=2.11, diff=0.11, 5% of 2.11=0.1055 -> fall back
+        svc2 = self._svc(table)
+        ba2 = svc2._bend_allowance(radius=2.11, angle_rad=math.pi / 2, thickness=2.0)
+        # Formula uses INPUT radius, not table radius
+        expected = (math.pi / 2) * (2.11 + 0.33 * 2.0)
+        assert ba2 == pytest.approx(expected)
+        assert any("radius" in w for w in svc2.warnings)
 class TestFlatPattern:
     """Test flat pattern generation."""
 
